@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ModelRuntime as PiModelRuntime, readStoredCredential } from "@earendil-works/pi-coding-agent";
 import { OpenAIOAuth, type Credential, type CredentialStore, type OAuthCredential } from "../models/openai-oauth.ts";
 
 function store(initial: Credential) {
@@ -33,25 +37,39 @@ function request(fn: (url: string, init: RequestInit) => Promise<Response>): typ
   return fn as typeof fetch;
 }
 
-test("concurrent refreshes use the issued OpenAI client and save one rotated token", async () => {
-  const { storage, saved } = store(expired);
-  let calls = 0;
-  const oauth = new OpenAIOAuth(storage, request(async (url, init) => {
-    calls++;
-    expect(url).toBe("https://auth.openai.com/api/accounts/oauth/token");
-    const body = init.body as URLSearchParams;
-    expect(body.get("grant_type")).toBe("refresh_token");
-    expect(body.get("client_id")).toBe("issued-client");
-    expect(body.get("refresh_token")).toBe("old-refresh");
-    expect(body.get("resource")).toBe("https://api.openai.com/v1");
-    return token();
-  }));
-  const [first, second] = await Promise.all([oauth.resolve("openai"), oauth.resolve("openai")]);
-  expect(calls).toBe(1);
-  expect(first).toEqual(second);
-  expect(saved()).toEqual(first);
-  expect((first as OAuthCredential).refresh).toBe("new-refresh");
-  expect((first as OAuthCredential).clientId).toBe("issued-client");
+test("Pi concurrent refreshes across file stores save one rotated token", async () => {
+  const root = await mkdtemp(join(tmpdir(), "oauth-storage-"));
+  const path = join(root, "auth.json");
+  const originalFetch = globalThis.fetch;
+  try {
+    await writeFile(path, JSON.stringify({ openai: expired }));
+    const runtimes = await Promise.all([0, 1].map(() => PiModelRuntime.create({
+      authPath: path, modelsPath: null, refreshOnCreate: false,
+    })));
+    let calls = 0;
+    globalThis.fetch = request(async (url, init) => {
+      calls++;
+      expect(url).toBe("https://auth.openai.com/api/accounts/oauth/token");
+      const body = init.body as URLSearchParams;
+      expect(body.get("grant_type")).toBe("refresh_token");
+      expect(body.get("client_id")).toBe("issued-client");
+      expect(body.get("refresh_token")).toBe("old-refresh");
+      expect(body.get("resource")).toBe("https://api.openai.com/v1");
+      return token();
+    });
+    const [first, second] = await Promise.all(runtimes.map(runtime => runtime.getAuth("openai")));
+    expect(calls).toBe(1);
+    expect(first).toEqual(second);
+    expect(first?.auth.apiKey).toBe("new-access");
+    const persisted = JSON.parse(await readFile(path, "utf8"));
+    expect(persisted.openai).toMatchObject({
+      access: "new-access", refresh: "new-refresh", clientId: "issued-client",
+    });
+    expect(readStoredCredential("openai", path)).toEqual(persisted.openai);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("API keys and valid OAuth tokens do not refresh", async () => {

@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "bun run tui.ts",
-    "agent": "bun run index.ts"
+    "agent": "bun run index.ts",
+    "login": "bun run models/login.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test && bun run tests/tool-call-stream.ts && bun run tests/request-context.ts && bun run tests/tool-output-fold.ts && bun run tests/context-panel-layout.ts && bun run tests/context-panel.ts && bun run tests/harness-ui.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
@@ -13,6 +16,11 @@
     "typescript": "^7"
   },
   "dependencies": {
-    "@opentui/core": "^0.6.3"
+    "@anthropic-ai/sandbox-runtime": "^0.0.79",
+    "@earendil-works/pi-ai": "1.3.0",
+    "@earendil-works/pi-coding-agent": "1.3.0",
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "@opentui/core": "^0.6.3",
+    "yaml": "2.9.0"
   }
 }

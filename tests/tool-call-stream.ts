@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createAgentSession, type SessionEvent } from "../agent/agent-session.ts";
 import { SessionManager } from "../agent/session-manager.ts";
 import { ModelRuntime, createModels } from "../models/model-runtime.ts";
@@ -42,9 +44,9 @@ try {
       { type: "response.completed", response: { status: "completed", output: [first, second] } },
     ]);
   }) as unknown as typeof fetch;
-  const cwd = await mkdtemp("/private/tmp/tool-call-stream-");
+  const cwd = await mkdtemp(join(tmpdir(), "tool-call-stream-"));
   const runtime = new ModelRuntime({ openai: { type: "api_key", key: "fixture" } }, [provider]);
-  const { session } = await createAgentSession({ cwd, modelRuntime: runtime, model });
+  const { session } = await createAgentSession({ permissionMode: "bypassPermissions", cwd, modelRuntime: runtime, model });
   session.subscribe(event => {
     events.push(event);
     if (event.type.startsWith("toolcall_")) {

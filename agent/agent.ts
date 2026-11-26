@@ -36,11 +36,13 @@ export class Agent {
     onTextDelta?: (text: string) => void,
     onToolCallEvent?: (event: ToolCallStreamEvent) => void,
     messages = this.state.messages,
+    signal?: AbortSignal,
   ): Promise<AssistantMessage> {
     return this.options.modelRuntime.complete(this.state.model, messages, {
       systemPrompt: this.state.systemPrompt,
       thinkingLevel: this.state.thinkingLevel,
       sessionId: this.options.sessionId,
+      signal,
       onTextDelta,
       onToolCallEvent,
       tools: this.options.tools?.map(({ name, description, parameters }) => ({ name, description, parameters })),

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { getSessionTranscriptPath, getAgentTranscriptPath } from "./session-paths.ts";
+import { dirname } from "node:path";
 import { isMessage, type Message } from "./messages.ts";
 
 export class SessionManager {
@@ -20,7 +22,7 @@ export class SessionManager {
     const directory = resolve(cwd);
     const id = randomUUID(); // New session, new UUID.
     const sessionsDirectory = join(directory, ".sessions");
-    const sessionFile = join(sessionsDirectory, `${id}.jsonl`);
+    const sessionFile = getSessionTranscriptPath(sessionsDirectory, id);
     await mkdir(sessionsDirectory, { recursive: true });
     const header = { type: "session", version: 1, id, cwd: directory };
     await writeFile(sessionFile, JSON.stringify(header) + "\n", {
@@ -29,6 +31,14 @@ export class SessionManager {
       flag: "wx",
     });
     return new SessionManager(id, directory, sessionFile);
+  }
+
+  static async createSubagent(parent: SessionManager): Promise<SessionManager> {
+    const id = randomUUID();
+    const sessionFile = getAgentTranscriptPath(dirname(parent.sessionFile), parent.id, id);
+    await mkdir(dirname(sessionFile), { recursive: true });
+    await writeFile(sessionFile, JSON.stringify({ type: "session", version: 1, id, cwd: parent.cwd }) + "\n", { encoding: "utf8", mode: 0o600, flag: "wx" });
+    return new SessionManager(id, parent.cwd, sessionFile);
   }
 
   static async open(cwd: string, sessionFile: string): Promise<SessionManager> {

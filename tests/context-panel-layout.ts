@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createTestRenderer } from "@opentui/core/testing";
 import { createAgentSession } from "../agent/agent-session.ts";
 import { ModelRuntime, createModels } from "../models/model-runtime.ts";
@@ -8,7 +10,7 @@ import { ContextPanel } from "../ui/context-panel.ts";
 const runtime = new ModelRuntime({ fixture: { type: "api_key", key: "fixture" } }, [{
   id: "fixture", async complete() { return { role: "assistant", content: "fixture" }; },
 }]);
-const cwd = await mkdtemp("/private/tmp/context-layout-");
+const cwd = await mkdtemp(join(tmpdir(), "context-layout-"));
 const { session } = await createAgentSession({ cwd, modelRuntime: runtime,
   model: { ...createModels()["openai/gpt-6.1-sol"]!, provider: "fixture" } });
 for (let index = 0; index < 12; index++) {

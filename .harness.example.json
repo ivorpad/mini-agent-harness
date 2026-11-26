@@ -1,0 +1,17 @@
+{
+  "model": "openai/gpt-6.1-sol",
+  "skillPaths": [],
+  "promptPaths": [],
+  "thinkingLevel": "medium",
+  "maxRounds": 30,
+  "appendSystemPrompt": "Explain the relevant harness boundary when it helps me learn.",
+  "permissionMode": "default",
+  "compactThreshold": 240000,
+  "instructionMode": "fallback",
+  "promptProfile": "standard",
+  "memoryDirectory": ".harness/memory",
+  "permissionRules": [],
+  "hooks": [],
+  "mcpServers": {},
+  "fallbackModels": []
+}

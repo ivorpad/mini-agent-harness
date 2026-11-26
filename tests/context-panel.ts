@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createTestRenderer } from "@opentui/core/testing";
 import { createAgentSession } from "../agent/agent-session.ts";
 import { ModelRuntime, createModels } from "../models/model-runtime.ts";
@@ -11,7 +13,7 @@ const runtime = new ModelRuntime({ fixture: { type: "api_key", key: "fixture" } 
     return { role: "assistant", content: JSON.stringify(results.map((piece: { index: number; part: number }) => ({ ...piece, text: "Important checkpoint 42" }))) };
   },
 }]);
-const cwd = await mkdtemp("/private/tmp/context-panel-");
+const cwd = await mkdtemp(join(tmpdir(), "context-panel-"));
 const { session } = await createAgentSession({ cwd, modelRuntime: runtime, model: { ...createModels()["openai/gpt-6.1-sol"]!, provider: "fixture" } });
 for (const message of [
   { role: "user" as const, content: "Old request" },

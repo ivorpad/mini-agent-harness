@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createAgentSession } from "../agent/agent-session.ts";
 import { SessionManager } from "../agent/session-manager.ts";
 import { ModelRuntime, createModels } from "../models/model-runtime.ts";
@@ -23,7 +25,7 @@ const runtime = new ModelRuntime({ fixture: { type: "api_key", key: "fixture" } 
     return { role: "assistant", content: "done" };
   },
 }]);
-const cwd = await mkdtemp("/private/tmp/request-context-");
+const cwd = await mkdtemp(join(tmpdir(), "request-context-"));
 const model = { ...createModels()["openai/gpt-6.1-sol"]!, provider: "fixture" };
 const { session } = await createAgentSession({ cwd, modelRuntime: runtime, model });
 await session.sessionManager.append({ role: "user", content: "old request" });
